@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TriAnalytics — World Triathlon 2026</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    :root {
+      --bg: #0A0C0F;
+      --bg2: #111418;
+      --bg3: #181C22;
+      --border: #1F242C;
+      --border2: #262D38;
+      --text: #E8ECF0;
+      --text2: #8A95A3;
+      --text3: #4A5568;
+      --accent: #00D4FF;
+      --accent2: #0088AA;
+      --gold: #F5C842;
+      --green: #00C896;
+      --coral: #FF6B5B;
+      --amber: #F59E0B;
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --r: 8px;
+      --r-lg: 12px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      height: 56px;
+      position: sticky;
+      top: 0;
+      background: rgba(10,12,15,0.92);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+    }
+    .logo {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--text);
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .header-nav { display: flex; gap: 0; margin-left: auto; }
+    .header-nav button {
+      background: none; border: none; cursor: pointer;
+      color: var(--text2); font-family: var(--font-body);
+      font-size: 13px; padding: 6px 14px; border-radius: var(--r);
+      transition: color 0.15s, background 0.15s;
+    }
+    .header-nav button:hover { color: var(--text); background: var(--bg3); }
+    .header-nav button.active { color: var(--accent); background: rgba(0,212,255,0.08); }
+    .api-status-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--text3); flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .api-status-dot.on { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+    /* ── LAYOUT ── */
+    main { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+    /* ── CONNECT PANEL ── */
+    .connect-panel {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .connect-panel input {
+      flex: 1; min-width: 220px;
+      background: var(--bg3); border: 1px solid var(--border2);
+      border-radius: var(--r); padding: 8px 12px;
+      color: var(--text); font-family: var(--font-mono); font-size: 12px;
+      outline: none; transition: border-color 0.15s;
+    }
+    .connect-panel input:focus { border-color: var(--accent2); }
+    .connect-panel input::placeholder { color: var(--text3); }
+    .btn {
+      background: var(--accent); color: #000;
+      border: none; border-radius: var(--r);
+      padding: 8px 18px; font-family: var(--font-display);
+      font-weight: 600; font-size: 13px; cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-ghost {
+      background: var(--bg3); color: var(--text2);
+      border: 1px solid var(--border2);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--border); }
+    .status-text { font-size: 12px; color: var(--text2); flex: 1; min-width: 200px; }
+    .status-text strong { color: var(--text); }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex; gap: 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.75rem;
+    }
+    .tab {
+      background: none; border: none; cursor: pointer;
+      color: var(--text3); font-family: var(--font-body);
+      font-size: 13px; padding: 10px 16px;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px; transition: color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .tab:hover { color: var(--text2); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ── METRICS ── */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap: 10px; margin-bottom: 1.75rem; }
+    .metric {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 1rem 1.25rem;
+    }
+    .metric-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .metric-val { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--text); }
+    .metric-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-display); font-size: 11px; font-weight: 600;
+      color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 12px; border-bottom: 1px solid var(--border);
+      color: var(--text2); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    td strong { color: var(--text); font-weight: 500; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg2); }
+    tr.clickable { cursor: pointer; }
+
+    /* ── PILLS ── */
+    .pill {
+      display: inline-block; font-size: 11px; padding: 2px 8px;
+      border-radius: 999px; font-family: var(--font-mono); font-weight: 500;
+    }
+    .pill-blue { background: rgba(0,212,255,0.12); color: var(--accent); }
+    .pill-amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .pill-green { background: rgba(0,200,150,0.12); color: var(--green); }
+    .pill-gray { background: var(--bg3); color: var(--text3); border: 1px solid var(--border2); }
+
+    /* ── RANK BADGE ── */
+    .rb {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 30px; height: 20px; border-radius: 5px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500; padding: 0 5px;
+    }
+    .rb-gold { background: rgba(245,200,66,0.18); color: var(--gold); }
+    .rb-blue { background: rgba(0,212,255,0.12); color: var(--accent); }
+    .rb-green { background: rgba(0,200,150,0.12); color: var(--green); }
+    .rb-gray { background: var(--bg3); color: var(--text3); }
+    .rb-none { color: var(--text3); font-size: 11px; font-family: var(--font-mono); }
+
+    /* ── IDP ── */
+    .idp-track { height: 4px; border-radius: 2px; background: var(--bg3); overflow: hidden; max-width: 80px; }
+    .idp-fill { height: 100%; border-radius: 2px; }
+    .idp-inline { display: flex; align-items: center; gap: 8px; }
+    .idp-score { font-family: var(--font-display); font-weight: 700; font-size: 13px; min-width: 26px; }
+    .idp-stars { font-size: 11px; letter-spacing: 1px; }
+
+    .idp-hero {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 1.5rem;
+      margin-bottom: 1.75rem; display: grid;
+      grid-template-columns: 1fr 1fr; gap: 1.5rem;
+    }
+    .idp-hero-label {
+      font-family: var(--font-display); font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3);
+      margin-bottom: 12px;
+    }
+    .idp-hero-score {
+      font-family: var(--font-display); font-weight: 800;
+      font-size: 48px; line-height: 1; margin-bottom: 4px;
+    }
+    .idp-hero-stars { font-size: 18px; letter-spacing: 3px; margin-bottom: 8px; }
+    .idp-hero-sub { font-size: 12px; color: var(--text3); }
+    .idp-big-bar { height: 6px; border-radius: 3px; background: var(--bg3); overflow: hidden; margin-top: 8px; max-width: 200px; }
+    .idp-big-fill { height: 100%; border-radius: 3px; }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: 1.25rem 1.5rem;
+      margin-bottom: 10px;
+    }
+
+    /* ── INFO BOX ── */
+    .info-box {
+      background: rgba(0,212,255,0.05); border: 1px solid rgba(0,212,255,0.2);
+      border-radius: var(--r); padding: 10px 14px;
+      font-size: 12px; color: var(--accent);
+      margin-bottom: 1.25rem; display: flex; gap: 8px; align-items: flex-start;
+    }
+
+    /* ── EMPTY / LOADING ── */
+    .empty-state {
+      text-align: center; padding: 4rem 2rem;
+      color: var(--text3); font-size: 14px;
+      border: 1px dashed var(--border2);
+      border-radius: var(--r-lg);
+    }
+    .empty-state .icon { font-size: 36px; margin-bottom: 12px; }
+    .loading-state {
+      text-align: center; padding: 3rem;
+      color: var(--text2); font-size: 13px;
+    }
+    .progress-bar { height: 2px; background: var(--bg3); border-radius: 1px; overflow: hidden; width: 240px; margin: 10px auto 0; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 1px; transition: width 0.25s; }
+    .error-box {
+      background: rgba(255,107,91,0.08); border: 1px solid rgba(255,107,91,0.3);
+      border-radius: var(--r); padding: 10px 14px;
+      font-size: 13px; color: var(--coral); margin-bottom: 1rem;
+    }
+
+    /* ── FILTER BAR ── */
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .filter-bar input, .filter-bar select {
+      background: var(--bg2); border: 1px solid var(--border2);
+      border-radius: var(--r); padding: 7px 11px;
+      color: var(--text); font-family: var(--font-body); font-size: 13px;
+      outline: none; transition: border-color 0.15s;
+    }
+    .filter-bar input { flex: 1; min-width: 160px; }
+    .filter-bar input:focus, .filter-bar select:focus { border-color: var(--accent2); }
+    .filter-bar input::placeholder { color: var(--text3); }
+    .filter-bar select option { background: var(--bg2); }
+
+    /* ── GENDER TOGGLE ── */
+    .gtoggle {
+      display: flex; border: 1px solid var(--border2);
+      border-radius: var(--r); overflow: hidden; width: fit-content;
+      margin-bottom: 1.25rem;
+    }
+    .gtog {
+      background: none; border: none; cursor: pointer;
+      color: var(--text2); font-family: var(--font-body); font-size: 13px;
+      padding: 6px 18px; transition: color 0.15s, background 0.15s;
+    }
+    .gtog:hover { color: var(--text); }
+    .gtog.active { background: var(--accent); color: #000; font-weight: 500; }
+
+    /* ── BACK BUTTON ── */
+    .back-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--text3); font-size: 13px; font-family: var(--font-body);
+      display: flex; align-items: center; gap: 5px;
+      margin-bottom: 1rem; padding: 0; transition: color 0.15s;
+    }
+    .back-btn:hover { color: var(--text2); }
+
+    /* ── RACE TITLE ── */
+    .race-title-block { margin-bottom: 1.5rem; }
+    .race-title { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .race-meta { font-size: 13px; color: var(--text3); }
+
+    /* ── UPSET CARD ── */
+    .upset-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .upset-delta { padding: 5px 12px; border-radius: var(--r); font-size: 12px; font-weight: 600; font-family: var(--font-display); text-align: center; min-width: 90px; }
+
+    /* ── SECTION LABEL ── */
+    .section-label {
+      font-family: var(--font-display); font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--text3); margin-bottom: 12px;
+    }
+
+    /* ── CHART ── */
+    .chart-wrap { position: relative; width: 100%; height: 300px; margin-bottom: 1.5rem; }
+
+    /* ── NATION CARD ── */
+    .nation-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .nation-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--border); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 640px) {
+      main { padding: 1rem; }
+      header { padding: 0 1rem; }
+      .idp-hero { grid-template-columns: 1fr; }
+      .header-nav button span { display: none; }
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    .fade-in { animation: fadeIn 0.25s ease both; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    TriAnalytics
+  </div>
+  <nav class="header-nav">
+    <button class="tab active" id="tab-btn-races" onclick="switchTab('races')" disabled>Courses</button>
+    <button class="tab" id="tab-btn-results" onclick="switchTab('results')" disabled>Résultats</button>
+    <button class="tab" id="tab-btn-upsets" onclick="switchTab('upsets')" disabled>Surprises</button>
+    <button class="tab" id="tab-btn-nations" onclick="switchTab('nations')" disabled>Nations</button>
+    <button class="tab" id="tab-btn-athletes" onclick="switchTab('athletes')" disabled>Athlètes</button>
+  </nav>
+  <div class="api-status-dot" id="api-dot"></div>
+</header>
+
+<main>
+  <!-- CONNECT -->
+  <div class="connect-panel">
+    <input type="text" id="api-key-input" placeholder="Clé configurée côté serveur — cliquez Connecter" readonly style="color:var(--text3);cursor:default"/>
+    <button class="btn" id="connect-btn" onclick="connectAPI()">Connecter</button>
+    <div class="status-text" id="status-text">En attente de votre clé API</div>
+  </div>
+  <div id="error-area"></div>
+
+  <!-- TABS CONTENT -->
+  <div id="tab-races" class="fade-in">
+    <div class="empty-state" id="races-empty">
+      <div class="icon">🏊‍♂️🚴‍♀️🏃‍♂️</div>
+      Connectez-vous pour charger toutes les courses World Triathlon 2026<br>
+      avec leur Indice de Performance calculé automatiquement.
+    </div>
+    <div id="races-content" style="display:none">
+      <div class="metrics" id="races-metrics"></div>
+      <div class="info-box">
+        <span>💡</span>
+        <span><strong>Indice de Performance (IdP)</strong> = score 1–100 basé sur la moyenne du ranking mondial des 8 athlètes les mieux classés présents. Score 100 = plateau maximal. ★★★★★ = élite mondiale.</span>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="race-search" placeholder="Rechercher une course…" oninput="filterRaces()">
+        <select id="race-cat" onchange="filterRaces()"><option value="">Toutes catégories</option></select>
+        <select id="race-country" onchange="filterRaces()"><option value="">Tous pays</option></select>
+        <select id="race-sort" onchange="filterRaces()">
+          <option value="date">Trier par date</option>
+          <option value="idp_asc">IdP meilleur plateau</option>
+          <option value="idp_desc">IdP plateau faible</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th style="width:110px">Date</th>
+          <th>Épreuve</th>
+          <th style="width:90px">Lieu</th>
+          <th style="width:75px">Type</th>
+          <th style="width:130px">IdP Hommes</th>
+          <th style="width:130px">IdP Femmes</th>
+          <th style="width:70px">Statut</th>
+        </tr></thead>
+        <tbody id="races-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="tab-results" style="display:none" class="fade-in">
+    <div class="empty-state" id="results-empty">
+      <div class="icon">📊</div>
+      Sélectionnez une course terminée pour voir les résultats enrichis<br>du ranking mondial + Indice de Performance.
+    </div>
+    <div id="results-content" style="display:none">
+      <button class="back-btn" onclick="backToRaces()">← Retour aux courses</button>
+      <div class="race-title-block">
+        <div class="race-title" id="result-race-title"></div>
+        <div class="race-meta" id="result-race-meta"></div>
+      </div>
+      <div id="idf-hero-block"></div>
+      <div id="ranking-used-info" class="info-box" style="display:none">
+        <span>📅</span><span id="ranking-used-text"></span>
+      </div>
+      <div class="gtoggle" id="result-gender-toggle"></div>
+      <div class="metrics" id="results-metrics"></div>
+      <div id="results-loading" style="display:none">
+        <div class="loading-state">Chargement des résultats et croisement avec le ranking mondial…
+          <div class="progress-bar"><div class="progress-fill" id="results-progress" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="table-wrap" id="results-table-wrap"></div>
+    </div>
+  </div>
+
+  <div id="tab-upsets" style="display:none" class="fade-in">
+    <div class="empty-state" id="upsets-empty">
+      <div class="icon">⚡</div>
+      Les plus grandes surprises de la saison apparaîtront ici.
+    </div>
+    <div id="upsets-content" style="display:none">
+      <div class="gtoggle" id="upsets-gender-toggle"></div>
+      <p class="section-label">Athlètes ayant le plus sur/sous-performé par rapport à leur ranking</p>
+      <div id="upsets-cards"></div>
+    </div>
+  </div>
+
+  <div id="tab-nations" style="display:none" class="fade-in">
+    <div class="empty-state" id="nations-empty">
+      <div class="icon">🌍</div>
+      Classement des nations avec ranking moyen de leurs contingents.
+    </div>
+    <div id="nations-content" style="display:none">
+      <div class="gtoggle" id="nations-gender-toggle"></div>
+      <div class="filter-bar">
+        <select id="nations-race-filter" onchange="renderNations()"><option value="">Toutes les courses</option></select>
+      </div>
+      <div id="nations-cards"></div>
+    </div>
+  </div>
+
+  <div id="tab-athletes" style="display:none" class="fade-in">
+    <div class="empty-state" id="athletes-empty">
+      <div class="icon">🏅</div>
+      Classement consolidé de tous les athlètes sur la saison 2026.
+    </div>
+    <div id="athletes-content" style="display:none">
+      <div class="gtoggle" id="athletes-gender-toggle"></div>
+      <div class="filter-bar">
+        <input type="text" id="athlete-search" placeholder="Rechercher un athlète…" oninput="renderAthletes()">
+        <select id="athlete-nat" onchange="renderAthletes()"><option value="">Toutes nations</option></select>
+      </div>
+      <div class="metrics" id="athletes-metrics"></div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th style="width:32px">#</th>
+          <th style="width:165px">Athlète</th>
+          <th style="width:50px">Nat.</th>
+          <th style="width:72px">Rank WT</th>
+          <th style="width:55px">Courses</th>
+          <th style="width:60px">Victoires</th>
+          <th style="width:62px">Podiums</th>
+          <th style="width:90px">IdP moy.</th>
+          <th>Δ perf moy.</th>
+        </tr></thead>
+        <tbody id="athletes-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const BASE = '/.netlify/functions/api'; // proxy sécurisé Netlify
+let apiKey = 'SERVER_SIDE', allEvents = [], allResults = {}, rankingSnapshots = [], rankingCache = {};
+let selectedEvent = null, currentResultGender = 'men', currentNationsGender = 'men';
+let currentAthletesGender = 'men', currentUpsetsGender = 'men';
+let filteredEvents = [];
+const MAX_RANK_REF = 100;
+
+const flagMap = {USA:'🇺🇸',AUS:'🇦🇺',FRA:'🇫🇷',GBR:'🇬🇧',JPN:'🇯🇵',ESP:'🇪🇸',GER:'🇩🇪',ITA:'🇮🇹',NZL:'🇳🇿',CAN:'🇨🇦',BEL:'🇧🇪',NED:'🇳🇱',HUN:'🇭🇺',CHN:'🇨🇳',BRA:'🇧🇷',POL:'🇵🇱',ISR:'🇮🇱',SUI:'🇨🇭',NOR:'🇳🇴',POR:'🇵🇹',AIN:'🏳️',HKG:'🇭🇰',MEX:'🇲🇽',RSA:'🇿🇦',CZE:'🇨🇿',SWE:'🇸🇪',DEN:'🇩🇰',AUT:'🇦🇹',ARG:'🇦🇷'};
+
+/* ── IDP ── */
+function computeIdP(results, rankMap) {
+  const ranked = results.map(r=>rankMap[r.athlete_id]).filter(Boolean).map(r=>r.rank).filter(Number.isFinite).sort((a,b)=>a-b).slice(0,8);
+  if (ranked.length < 3) return null;
+  const avg = ranked.reduce((s,v)=>s+v,0)/ranked.length;
+  const score = Math.round(100-((avg-1)/(MAX_RANK_REF-1))*99);
+  return { score: Math.max(1,Math.min(100,score)), avg8: Math.round(avg*10)/10, n: ranked.length, top8: ranked };
+}
+function idpStars(s) { const n=s>=90?5:s>=75?4:s>=55?3:s>=35?2:1; return '★'.repeat(n)+'☆'.repeat(5-n); }
+function idpColor(s) { return s>=90?'#F5C842':s>=75?'#00D4FF':s>=55?'#00C896':s>=35?'#8A95A3':'#4A5568'; }
+function idpInlineHTML(idp) {
+  if (!idp) return '<span class="rb-none">—</span>';
+  const c=idpColor(idp.score);
+  return `<div class="idp-inline">
+    <div class="idp-track"><div class="idp-fill" style="width:${idp.score}%;background:${c}"></div></div>
+    <span class="idp-score" style="color:${c}">${idp.score}</span>
+    <span class="idp-stars" style="color:${c}">${idpStars(idp.score)}</span>
+  </div>`;
+}
+
+/* ── UTILS ── */
+function fmtDate(d) { if(!d)return'—'; return new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}); }
+function showError(m) { document.getElementById('error-area').innerHTML=`<div class="error-box">${m}</div>`; }
+function clearError() { document.getElementById('error-area').innerHTML=''; }
+function setProgress(p) { const e=document.getElementById('results-progress'); if(e)e.style.width=p+'%'; }
+function setStatus(ok,txt) {
+  document.getElementById('api-dot').className='api-status-dot'+(ok?' on':'');
+  document.getElementById('status-text').innerHTML=txt;
+}
+function rankBadge(r) {
+  if (!r) return '<span class="rb-none">—</span>';
+  const cls=r<=3?'rb-gold':r<=10?'rb-blue':r<=30?'rb-green':'rb-gray';
+  return `<span class="rb ${cls}">#${r}</span>`;
+}
+function deltaArrow(wt,pos) {
+  if (!wt||!pos) return '';
+  const d=wt-pos;
+  if (d>3) return `<span style="color:var(--green);font-size:11px">▲${d}</span>`;
+  if (d<-3) return `<span style="color:var(--coral);font-size:11px">▼${Math.abs(d)}</span>`;
+  return `<span style="color:var(--text3);font-size:11px">≈</span>`;
+}
+function computeDiff(best,t) {
+  try { const s=x=>{const p=x.split(':');return +p[0]*3600+ +p[1]*60+ +p[2]}; const d=s(t)-s(best); return '+'+Math.floor(d/60)+"'"+String(d%60).padStart(2,'0')+'"'; } catch{return'—';}
+}
+function getBestSnapBefore(date) {
+  const ed=new Date(date);
+  const before=rankingSnapshots.filter(s=>new Date(s.ranking_date||s.updated)<=ed);
+  return before.length?before[0]:(rankingSnapshots[rankingSnapshots.length-1]||null);
+}
+
+/* ── API ── */
+async function triAPI(path) {
+  // Appel au proxy Netlify — la clé API reste sur le serveur, jamais exposée
+  const proxyUrl = BASE + '?path=' + encodeURIComponent(path);
+  let r;
+  try {
+    r = await fetch(proxyUrl);
+  } catch(netErr) {
+    throw new Error('Erreur réseau — vérifiez votre connexion internet.');
+  }
+  if (r.status === 500) {
+    const err = await r.json().catch(()=>({}));
+    throw new Error(err.error || 'Erreur serveur — la clé API n'est pas configurée sur Netlify.');
+  }
+  if (r.status === 401 || r.status === 403) throw new Error('Clé API invalide ou non autorisée (' + r.status + ').');
+  if (r.status === 429) throw new Error('Trop de requêtes — attendez quelques secondes.');
+  if (!r.ok) throw new Error('Erreur API ' + r.status);
+  const d = await r.json();
+  return d.data !== undefined ? d.data : d;
+}});
+  if (!r.ok) throw new Error('API '+r.status+(r.statusText?' — '+r.statusText:''));
+  const d=await r.json(); return d.data!==undefined?d.data:d;
+}
+async function getRankMap(snap) {
+  if (!snap) return {};
+  const id=snap.ranking_id;
+  if (rankingCache[id]) return rankingCache[id];
+  try {
+    const data=await triAPI(`/rankings/${id}`);
+    const athletes=Array.isArray(data)?data:(data.athletes||data.rankings||[]);
+    const map={};
+    athletes.forEach((a,i)=>{ if(a.athlete_id) map[a.athlete_id]={rank:a.position||(i+1),points:a.total_points||null}; });
+    rankingCache[id]=map; return map;
+  } catch { return {}; }
+}
+
+/* ── CONNECT ── */
+async function connectAPI() {
+  clearError();
+  apiKey = 'SERVER_SIDE'; // La clé est gérée côté serveur
+  setStatus(false,'Connexion en cours…');
+  document.getElementById('connect-btn').textContent='…';
+  try {
+    const [ev,rk]=await Promise.all([
+      triAPI('/events?start_date=2026-01-01&end_date=2026-12-31&per_page=100'),
+      triAPI('/rankings?ranking_cat_id=1')
+    ]);
+    allEvents=Array.isArray(ev)?ev:(ev.events||[]);
+    rankingSnapshots=(Array.isArray(rk)?rk:[]).sort((a,b)=>new Date(b.ranking_date||b.updated)-new Date(a.ranking_date||a.updated));
+    setStatus(true,`<strong>${allEvents.length} courses</strong> · ${rankingSnapshots.length} snapshots ranking · Connecté`);
+    document.getElementById('connect-btn').textContent='Reconnecté';
+    ['races','results','upsets','nations','athletes'].forEach(t=>{ document.getElementById('tab-btn-'+t).disabled=false; });
+    renderRaces(); switchTab('races');
+  } catch(e) {
+    setStatus(false,'Connexion échouée');
+    showError('Impossible de se connecter : '+e.message);
+    document.getElementById('connect-btn').textContent='Connecter';
+  }
+}
+
+/* ── TABS ── */
+function switchTab(tab) {
+  ['races','results','upsets','nations','athletes'].forEach(t=>{
+    document.getElementById('tab-btn-'+t).classList.toggle('active',t===tab);
+    const el=document.getElementById('tab-'+t); el.style.display=t===tab?'':'none';
+    if(t===tab){el.classList.remove('fade-in');void el.offsetWidth;el.classList.add('fade-in');}
+  });
+}
+function backToRaces(){switchTab('races');}
+
+/* ── RACES ── */
+function renderRaces() {
+  filteredEvents=[...allEvents].sort((a,b)=>new Date(a.event_date)-new Date(b.event_date));
+  const cats=[...new Set(allEvents.map(e=>e.event_categories?.[0]?.cat_name||'Autre'))];
+  const countries=[...new Set(allEvents.map(e=>e.event_country||''))].filter(Boolean).sort();
+  document.getElementById('race-cat').innerHTML='<option value="">Toutes catégories</option>'+cats.map(c=>`<option>${c}</option>`).join('');
+  document.getElementById('race-country').innerHTML='<option value="">Tous pays</option>'+countries.map(c=>`<option>${c}</option>`).join('');
+  const past=allEvents.filter(e=>new Date(e.event_date)<new Date()).length;
+  const withIdP=allEvents.filter(e=>allResults[e.event_id]?.idpMen||allResults[e.event_id]?.idpWomen).length;
+  document.getElementById('races-metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Courses 2026</div><div class="metric-val">${allEvents.length}</div><div class="metric-sub">saison complète</div></div>
+    <div class="metric"><div class="metric-label">Terminées</div><div class="metric-val">${past}</div><div class="metric-sub">résultats disponibles</div></div>
+    <div class="metric"><div class="metric-label">IdP calculés</div><div class="metric-val">${withIdP}</div><div class="metric-sub">courses analysées</div></div>
+    <div class="metric"><div class="metric-label">Snapshots ranking</div><div class="metric-val">${rankingSnapshots.length}</div><div class="metric-sub">historique WT</div></div>`;
+  document.getElementById('races-empty').style.display='none';
+  document.getElementById('races-content').style.display='';
+  renderRacesTable();
+}
+function filterRaces() {
+  const search=document.getElementById('race-search').value.toLowerCase();
+  const cat=document.getElementById('race-cat').value;
+  const country=document.getElementById('race-country').value;
+  const sort=document.getElementById('race-sort').value;
+  filteredEvents=allEvents.filter(e=>{
+    const t=(e.event_title||'').toLowerCase();
+    const c=e.event_categories?.[0]?.cat_name||'';
+    return(!search||t.includes(search))&&(!cat||c===cat)&&(!country||e.event_country===country);
+  });
+  if(sort==='idp_asc') filteredEvents.sort((a,b)=>(allResults[b.event_id]?.idpMen?.score||0)-(allResults[a.event_id]?.idpMen?.score||0));
+  else if(sort==='idp_desc') filteredEvents.sort((a,b)=>(allResults[a.event_id]?.idpMen?.score||999)-(allResults[b.event_id]?.idpMen?.score||999));
+  else filteredEvents.sort((a,b)=>new Date(a.event_date)-new Date(b.event_date));
+  renderRacesTable();
+}
+function renderRacesTable() {
+  const medals=['🥇','🥈','🥉'];
+  document.getElementById('races-body').innerHTML=filteredEvents.map(e=>{
+    const date=fmtDate(e.event_date);
+    const cat=e.event_categories?.[0]?.cat_name||'Autre';
+    const isPast=new Date(e.event_date)<new Date();
+    const flag=flagMap[e.event_country_isoa2?.toUpperCase()]||'🌐';
+    const catClass=cat.includes('World Cup')?'pill-blue':cat.includes('WTCS')?'pill-amber':'pill-gray';
+    const data=allResults[e.event_id];
+    const mHTML=data?.idpMen?idpInlineHTML(data.idpMen):(isPast?'<span style="color:var(--text3);font-size:11px">→ cliquer</span>':'<span style="color:var(--text3)">—</span>');
+    const wHTML=data?.idpWomen?idpInlineHTML(data.idpWomen):(isPast?'<span style="color:var(--text3);font-size:11px">→ cliquer</span>':'<span style="color:var(--text3)">—</span>');
+    return `<tr class="clickable" onclick="selectEvent(${e.event_id})">
+      <td style="color:var(--text3);font-family:var(--font-mono);font-size:12px">${date}</td>
+      <td><strong>${e.event_title||'—'}</strong></td>
+      <td>${flag} ${e.event_venue||e.event_country||'—'}</td>
+      <td><span class="pill ${catClass}">${cat}</span></td>
+      <td>${mHTML}</td>
+      <td>${wHTML}</td>
+      <td><span class="pill ${isPast?'pill-green':'pill-gray'}">${isPast?'Terminée':'À venir'}</span></td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:2rem">Aucune course trouvée</td></tr>';
+}
+
+/* ── SELECT EVENT ── */
+async function selectEvent(eventId) {
+  selectedEvent=allEvents.find(e=>e.event_id===eventId);
+  if (!selectedEvent) return;
+  switchTab('results');
+  document.getElementById('result-race-title').textContent=selectedEvent.event_title;
+  document.getElementById('result-race-meta').textContent=new Date(selectedEvent.event_date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+(selectedEvent.event_venue||selectedEvent.event_country||'');
+  document.getElementById('results-empty').style.display='none';
+  document.getElementById('results-content').style.display='';
+  document.getElementById('results-table-wrap').innerHTML='';
+  document.getElementById('results-metrics').innerHTML='';
+  document.getElementById('idf-hero-block').innerHTML='';
+  const isPast=new Date(selectedEvent.event_date)<new Date();
+  if (!isPast) {
+    document.getElementById('ranking-used-info').style.display='none';
+    document.getElementById('result-gender-toggle').innerHTML='';
+    document.getElementById('results-table-wrap').innerHTML='<div class="empty-state"><div class="icon">⏳</div>Cette course n\'a pas encore eu lieu.</div>';
+    return;
+  }
+  const snap=getBestSnapBefore(selectedEvent.event_date);
+  if (snap) {
+    document.getElementById('ranking-used-info').style.display='flex';
+    document.getElementById('ranking-used-text').textContent=`Ranking mondial utilisé : snapshot du ${fmtDate(snap.ranking_date||snap.updated)} (ranking_id ${snap.ranking_id}) — le plus récent avant la course.`;
+  } else document.getElementById('ranking-used-info').style.display='none';
+
+  document.getElementById('results-loading').style.display=''; setProgress(5);
+  try {
+    if (!allResults[eventId]) {
+      const progs=await triAPI(`/events/${eventId}/programs`);
+      allResults[eventId]={programs:Array.isArray(progs)?progs:[],snap};
+    }
+    setProgress(20);
+    const data=allResults[eventId];
+    const rankMap=await getRankMap(data.snap||snap);
+    setProgress(50);
+    for(let i=0;i<data.programs.length;i++){
+      const prog=data.programs[i];
+      if (!prog.results){
+        try{const res=await triAPI(`/events/${eventId}/programs/${prog.prog_id}/results`);prog.results=Array.isArray(res)?res:(res.results||[]);prog.headers=res.headers||[];}
+        catch{prog.results=[];prog.headers=[];}
+      }
+      setProgress(50+Math.round(40*i/data.programs.length));
+    }
+    data.rankMap=rankMap;
+    data.programs.forEach(prog=>(prog.results||[]).forEach(r=>{const ri=rankMap[r.athlete_id];r.wt_rank=ri?ri.rank:null;r.wt_points=ri?ri.points:null;}));
+    const menR=data.programs.filter(p=>{const n=(p.prog_name||'').toLowerCase();return n.includes('men')&&!n.includes('women');}).flatMap(p=>p.results||[]);
+    const womR=data.programs.filter(p=>(p.prog_name||'').toLowerCase().includes('women')).flatMap(p=>p.results||[]);
+    data.idpMen=computeIdP(menR,rankMap);
+    data.idpWomen=computeIdP(womR,rankMap);
+    setProgress(100);
+    document.getElementById('results-loading').style.display='none';
+    renderIdPHero(data.idpMen,data.idpWomen,data.snap||snap);
+    const genders=[];
+    if(data.programs.some(p=>{const n=(p.prog_name||'').toLowerCase();return n.includes('men')&&!n.includes('women');})) genders.push('men');
+    if(data.programs.some(p=>(p.prog_name||'').toLowerCase().includes('women'))) genders.push('women');
+    document.getElementById('result-gender-toggle').innerHTML=genders.map((g,i)=>`<button class="gtog${i===0?' active':''}" onclick="setResultGender('${g}',this)">${g==='men'?'Hommes':'Femmes'}</button>`).join('');
+    if(genders[0])currentResultGender=genders[0];
+    renderResultsTable();
+    updateNations(); updateAthletes(); updateUpsets();
+    renderRacesTable();
+  } catch(e) {
+    document.getElementById('results-loading').style.display='none';
+    document.getElementById('results-table-wrap').innerHTML=`<div class="empty-state"><div class="icon">⚠️</div>Erreur : ${e.message}</div>`;
+  }
+}
+
+/* ── IDP HERO ── */
+function renderIdPHero(idpM,idpW,snap) {
+  const snapLabel=snap?`Ranking du ${fmtDate(snap.ranking_date||snap.updated)}`:'';
+  const block=(idp,label)=>{
+    if (!idp) return '';
+    const c=idpColor(idp.score);
+    return `<div>
+      <div class="idp-hero-label">${label} · ${snapLabel}</div>
+      <div class="idp-hero-score" style="color:${c}">${idp.score}</div>
+      <div class="idp-hero-stars" style="color:${c}">${idpStars(idp.score)}</div>
+      <div class="idp-big-bar"><div class="idp-big-fill" style="width:${idp.score}%;background:${c}"></div></div>
+      <div class="idp-hero-sub" style="margin-top:6px">Moy. top-8 : #${idp.avg8} · ${idp.n} athlètes rankés</div>
+    </div>`;
+  };
+  const content=block(idpM,'Indice de Performance Hommes')+block(idpW,'Indice de Performance Femmes');
+  if (!content) return;
+  document.getElementById('idf-hero-block').innerHTML=`<div class="idp-hero">${content}</div>`;
+}
+
+/* ── RESULTS TABLE ── */
+function setResultGender(g,btn){currentResultGender=g;btn.parentElement.querySelectorAll('.gtog').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderResultsTable();}
+function renderResultsTable() {
+  if (!selectedEvent||!allResults[selectedEvent.event_id]) return;
+  const data=allResults[selectedEvent.event_id];
+  const isW=currentResultGender==='women';
+  const progs=data.programs.filter(p=>{const n=(p.prog_name||'').toLowerCase();return isW?n.includes('women'):(n.includes('men')&&!n.includes('women'));});
+  if (!progs.length){document.getElementById('results-table-wrap').innerHTML='<div class="empty-state">Aucun programme.</div>';return;}
+  const prog=progs[0],results=prog.results||[],headers=prog.headers||[];
+  const splitNames=headers.map(h=>h.name||h.segment);
+  const medals=['🥇','🥈','🥉'];
+  const best=results[0]?.total_time;
+  const idp=isW?data.idpWomen:data.idpMen;
+  document.getElementById('results-metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Finishers</div><div class="metric-val">${results.length}</div><div class="metric-sub">${prog.prog_name}</div></div>
+    <div class="metric"><div class="metric-label">Vainqueur</div><div class="metric-val" style="font-size:16px">${best||'—'}</div><div class="metric-sub">${results[0]?.athlete_title?.split(' ').slice(-1)[0]||''}</div></div>
+    <div class="metric"><div class="metric-label">Nations</div><div class="metric-val">${new Set(results.map(r=>r.athlete_noc)).size}</div><div class="metric-sub">représentées</div></div>
+    <div class="metric"><div class="metric-label">Rankés WT</div><div class="metric-val">${results.filter(r=>r.wt_rank).length}</div><div class="metric-sub">/${results.length}</div></div>
+    ${idp?`<div class="metric"><div class="metric-label">Indice de perf.</div><div class="metric-val" style="color:${idpColor(idp.score)}">${idp.score}</div><div class="metric-sub">${idpStars(idp.score)}</div></div>`:''}`;
+  document.getElementById('results-table-wrap').innerHTML=`<table>
+    <thead><tr>
+      <th style="width:30px">#</th>
+      <th style="width:160px">Athlète</th>
+      <th style="width:48px">Nat.</th>
+      <th style="width:72px">Rank WT</th>
+      <th style="width:56px">Δ perf</th>
+      <th style="width:52px">Top-8</th>
+      ${splitNames.map(s=>`<th style="width:65px">${s}</th>`).join('')}
+      <th style="width:80px">Total</th>
+      <th style="width:60px">Écart</th>
+    </tr></thead>
+    <tbody>${results.map((r,i)=>{
+      const diff=i>0&&best?computeDiff(best,r.total_time):'—';
+      const isTop8=idp&&idp.top8.includes(r.wt_rank);
+      return `<tr${isTop8?' style="background:rgba(0,212,255,0.04)"':''}>
+        <td style="font-size:14px">${medals[i]||r.position}</td>
+        <td><strong>${r.athlete_title||'—'}</strong></td>
+        <td><span class="pill pill-gray">${r.athlete_noc||'?'}</span></td>
+        <td>${rankBadge(r.wt_rank)}</td>
+        <td>${deltaArrow(r.wt_rank,r.position)}</td>
+        <td style="text-align:center">${isTop8?'<span style="color:var(--gold)">★</span>':''}</td>
+        ${(r.splits||[]).map(s=>`<td style="color:var(--text3)">${s}</td>`).join('')}
+        <td><strong>${r.total_time||'—'}</strong></td>
+        <td style="font-size:12px;color:var(--text3)">${diff}</td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+/* ── UPSETS ── */
+function setUpsetsGender(g,btn){currentUpsetsGender=g;btn.parentElement.querySelectorAll('.gtog').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderUpsets();}
+function updateUpsets(){document.getElementById('upsets-empty').style.display='none';document.getElementById('upsets-content').style.display='';document.getElementById('upsets-gender-toggle').innerHTML=`<button class="gtog active" onclick="setUpsetsGender('men',this)">Hommes</button><button class="gtog" onclick="setUpsetsGender('women',this)">Femmes</button>`;renderUpsets();}
+function renderUpsets(){
+  const results=getAllResultsForGender(currentUpsetsGender,null).filter(r=>r.wt_rank&&r.position);
+  const upsets=results.map(r=>({...r,delta:r.wt_rank-r.position})).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)).slice(0,10);
+  if(!upsets.length){document.getElementById('upsets-cards').innerHTML='<div class="empty-state"><div class="icon">📭</div>Pas encore de données.</div>';return;}
+  document.getElementById('upsets-cards').innerHTML=upsets.map(r=>{
+    const over=r.delta>0;
+    const col=over?'var(--green)':'var(--coral)';
+    const bg=over?'rgba(0,200,150,0.08)':'rgba(255,107,91,0.08)';
+    const data=allResults[r.event_id];
+    const idp=currentUpsetsGender==='women'?data?.idpWomen:data?.idpMen;
+    return `<div class="card">
+      <div class="upset-row">
+        <div style="flex:1;min-width:120px">
+          <div style="font-weight:500;color:var(--text)">${r.athlete_title||'—'} <span class="pill pill-gray">${r.athlete_noc||''}</span></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:3px">${r.event_title||''}${idp?` · IdP ${idp.score} ${idpStars(idp.score)}`:''}</div>
+        </div>
+        <div style="text-align:center"><div style="font-size:10px;color:var(--text3);margin-bottom:3px">Ranking WT</div>${rankBadge(r.wt_rank)}</div>
+        <div style="text-align:center"><div style="font-size:10px;color:var(--text3);margin-bottom:3px">Résultat</div><span class="rb rb-gray">#${r.position}</span></div>
+        <div class="upset-delta" style="background:${bg};color:${col}">
+          ${over?'Surperformé':'Sous-performé'}<br>${over?'▲':'▼'} ${Math.abs(r.delta)} places
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── NATIONS ── */
+function setNationsGender(g,btn){currentNationsGender=g;btn.parentElement.querySelectorAll('.gtog').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderNations();}
+function updateNations(){
+  document.getElementById('nations-empty').style.display='none';document.getElementById('nations-content').style.display='';
+  const sel=document.getElementById('nations-race-filter');
+  if(selectedEvent&&!Array.from(sel.options).find(o=>o.value===String(selectedEvent.event_id))){const opt=document.createElement('option');opt.value=selectedEvent.event_id;opt.textContent=selectedEvent.event_title;sel.appendChild(opt);}
+  document.getElementById('nations-gender-toggle').innerHTML=`<button class="gtog active" onclick="setNationsGender('men',this)">Hommes</button><button class="gtog" onclick="setNationsGender('women',this)">Femmes</button>`;
+  renderNations();
+}
+function renderNations(){
+  const eid=document.getElementById('nations-race-filter').value;
+  const results=getAllResultsForGender(currentNationsGender,eid?parseInt(eid):null);
+  const byNat={};
+  results.forEach(r=>{const n=r.athlete_noc;if(!n)return;if(!byNat[n])byNat[n]=[];byNat[n].push(r);});
+  const sorted=Object.entries(byNat).map(([nat,rs])=>{
+    const ranked=rs.filter(r=>r.wt_rank);
+    const avgRank=ranked.length?Math.round(ranked.reduce((s,r)=>s+r.wt_rank,0)/ranked.length):null;
+    return{nat,athletes:rs.sort((a,b)=>a.position-b.position),avgRank};
+  }).sort((a,b)=>a.athletes[0].position-b.athletes[0].position);
+  document.getElementById('nations-cards').innerHTML=sorted.slice(0,12).map((n,ni)=>`
+    <div class="card">
+      <div class="nation-header">
+        <span style="font-size:22px">${flagMap[n.nat]||'🌐'}</span>
+        <div style="flex:1">
+          <div style="font-family:var(--font-display);font-weight:600;color:var(--text)">${n.nat}</div>
+          <div style="font-size:12px;color:var(--text3)">${n.athletes.length} athlète${n.athletes.length>1?'s':''}</div>
+        </div>
+        ${n.avgRank?`<div style="text-align:right"><div style="font-size:10px;color:var(--text3);margin-bottom:3px">Rank WT moy.</div>${rankBadge(n.avgRank)}</div>`:''}
+        ${ni===0?'<span class="pill pill-amber">🥇 nation #1</span>':''}
+      </div>
+      ${n.athletes.slice(0,3).map((a,i)=>`<div class="nation-row">
+        <span style="color:var(--text${i===0?'':'2'})">${a.athlete_title||'—'} ${i===0?'<span class="pill pill-green" style="font-size:10px">meilleur·e</span>':''}</span>
+        <span style="display:flex;align-items:center;gap:8px">${rankBadge(a.wt_rank)}<span style="font-size:12px;color:var(--text3)">#${a.position} · ${a.total_time||'—'}</span></span>
+      </div>`).join('')}
+    </div>`).join('');
+}
+
+/* ── ATHLETES ── */
+function setAthletesGender(g,btn){currentAthletesGender=g;btn.parentElement.querySelectorAll('.gtog').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderAthletes();}
+function updateAthletes(){document.getElementById('athletes-empty').style.display='none';document.getElementById('athletes-content').style.display='';document.getElementById('athletes-gender-toggle').innerHTML=`<button class="gtog active" onclick="setAthletesGender('men',this)">Hommes</button><button class="gtog" onclick="setAthletesGender('women',this)">Femmes</button>`;renderAthletes();}
+function renderAthletes(){
+  const results=getAllResultsForGender(currentAthletesGender,null);
+  const search=document.getElementById('athlete-search').value.toLowerCase();
+  const natFilter=document.getElementById('athlete-nat').value;
+  const byAthlete={};
+  results.forEach(r=>{const id=r.athlete_id;if(!id)return;if(!byAthlete[id])byAthlete[id]={name:r.athlete_title,nat:r.athlete_noc,wt_rank:r.wt_rank,results:[]};byAthlete[id].results.push(r);if(r.wt_rank&&!byAthlete[id].wt_rank)byAthlete[id].wt_rank=r.wt_rank;});
+  const nats=[...new Set(Object.values(byAthlete).map(a=>a.nat))].filter(Boolean).sort();
+  const natSel=document.getElementById('athlete-nat');const cur=natSel.value;
+  natSel.innerHTML='<option value="">Toutes nations</option>'+nats.map(n=>`<option${n===cur?' selected':''}>${n}</option>`).join('');
+  let athletes=Object.values(byAthlete).map(a=>{
+    const deltas=a.results.filter(r=>r.wt_rank&&r.position).map(r=>r.wt_rank-r.position);
+    const avgDelta=deltas.length?Math.round(deltas.reduce((s,d)=>s+d,0)/deltas.length):null;
+    const idps=a.results.map(r=>{const d=allResults[r.event_id];return(currentAthletesGender==='women'?d?.idpWomen:d?.idpMen)?.score;}).filter(Number.isFinite);
+    const avgIdP=idps.length?Math.round(idps.reduce((s,v)=>s+v,0)/idps.length):null;
+    return{...a,races:a.results.length,wins:a.results.filter(r=>r.position===1).length,podiums:a.results.filter(r=>r.position<=3).length,avgDelta,avgIdP};
+  }).filter(a=>(!search||a.name?.toLowerCase().includes(search))&&(!natFilter||a.nat===natFilter))
+    .sort((a,b)=>b.wins-a.wins||b.podiums-a.podiums||(a.wt_rank||999)-(b.wt_rank||999));
+  document.getElementById('athletes-metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Athlètes</div><div class="metric-val">${athletes.length}</div><div class="metric-sub">dans la base</div></div>
+    <div class="metric"><div class="metric-label">Rankés WT</div><div class="metric-val">${athletes.filter(a=>a.wt_rank).length}</div><div class="metric-sub">officiellement</div></div>
+    <div class="metric"><div class="metric-label">Vainqueurs</div><div class="metric-val">${athletes.filter(a=>a.wins>0).length}</div><div class="metric-sub">au moins 1 victoire</div></div>`;
+  document.getElementById('athletes-body').innerHTML=athletes.slice(0,60).map((a,i)=>{
+    const dStr=a.avgDelta===null?'—':a.avgDelta>0?`<span style="color:var(--green)">▲${a.avgDelta}</span>`:a.avgDelta<0?`<span style="color:var(--coral)">▼${Math.abs(a.avgDelta)}</span>`:'<span style="color:var(--text3)">≈</span>';
+    const idpStr=a.avgIdP?`<span style="color:${idpColor(a.avgIdP)};font-family:var(--font-mono)">${a.avgIdP}</span> <span style="color:${idpColor(a.avgIdP)};font-size:11px">${idpStars(a.avgIdP)}</span>`:'—';
+    return `<tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td><strong>${a.name||'—'}</strong></td>
+      <td><span class="pill pill-gray">${a.nat||'?'}</span></td>
+      <td>${rankBadge(a.wt_rank)}</td>
+      <td style="text-align:center;color:var(--text2)">${a.races}</td>
+      <td style="text-align:center">${a.wins>0?`<span style="color:var(--gold)">⭐ ${a.wins}</span>`:'—'}</td>
+      <td style="text-align:center;color:var(--text2)">${a.podiums||'—'}</td>
+      <td>${idpStr}</td>
+      <td>${dStr}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--text3);padding:2rem">Aucun athlète</td></tr>';
+}
+
+/* ── HELPERS ── */
+function getAllResultsForGender(gender,eventId){
+  const out=[];
+  const events=eventId?[eventId]:Object.keys(allResults).map(Number);
+  events.forEach(eid=>{
+    const data=allResults[eid];if(!data)return;
+    const ev=allEvents.find(e=>e.event_id===eid);
+    data.programs.filter(p=>{const n=(p.prog_name||'').toLowerCase();return gender==='women'?n.includes('women'):(n.includes('men')&&!n.includes('women'));})
+      .forEach(p=>(p.results||[]).forEach(r=>out.push({...r,event_id:eid,event_title:ev?.event_title})));
+  });
+  return out;
+}
+</script>
+</body>
+</html>
